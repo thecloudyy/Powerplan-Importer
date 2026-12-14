@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PowerPlan Importer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">PWR</div>
+        <div>
+          <div class="brand-title">PowerPlan Importer</div>
+          <div class="brand-sub">Powered by powercfg</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="browse">
+          <span>.pow Library</span>
+          <span class="badge" id="nav-browse-count">0</span>
+        </button>
+        <button class="nav-item" data-view="installed">
+          <span>Windows Plans</span>
+          <span class="badge" id="nav-installed-count">0</span>
+        </button>
+        <button class="nav-item" data-view="custom">
+          <span>Custom Import</span>
+        </button>
+        <button class="nav-item" data-view="system">
+          <span>System &amp; Presets</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-card">
+          <div class="status-card-header">
+            <span class="status-label">Active Power Plan</span>
+            <span class="status-dot ok" id="active-plan-dot"></span>
+          </div>
+          <div class="status-title" id="active-plan-name">Loading...</div>
+          <div class="status-meta" id="active-plan-guid">Checking powercfg...</div>
+          <button class="btn btn-secondary btn-sm full-width" id="btn-reset-balanced">
+            Reset to Balanced
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="view-title" id="view-title">.pow Library</h1>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-secondary" id="btn-refresh">Refresh</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- .pow Library View -->
+        <section class="view active" id="view-browse">
+          <div class="toolbar">
+            <div class="search-wrap">
+              <input
+                type="text"
+                id="search-input"
+                class="input search-input"
+                placeholder="Search .pow plans (e.g. Gio Intel, High Performance, intelwithboost)..."
+              />
+              <button class="clear-btn hidden" id="btn-clear-search" title="Clear search">&times;</button>
+            </div>
+            <div class="filter-chips" id="browse-filters">
+              <button class="chip active" data-filter="all">All</button>
+              <button class="chip" data-filter="recommended">Recommended</button>
+              <button class="chip" data-filter="intel">Intel</button>
+              <button class="chip" data-filter="performance">Performance</button>
+              <button class="chip" data-filter="balanced">Balanced / Idle</button>
+              <button class="chip" data-filter="amd">AMD</button>
+            </div>
+            <select id="sort-select" class="select">
+              <option value="recommended">Sort: Recommended First</option>
+              <option value="name">Sort: Name (A–Z)</option>
+              <option value="size_desc">Sort: Size (Largest)</option>
+              <option value="size_asc">Sort: Size (Smallest)</option>
+            </select>
+          </div>
+
+          <div class="list-summary" id="browse-summary">Scanning Power Plans folder...</div>
+          <div class="item-list" id="browse-list"></div>
+        </section>
+
+        <!-- Windows Installed Plans View -->
+        <section class="view" id="view-installed">
+          <div class="toolbar">
+            <div class="list-summary" id="installed-summary">Checking Windows power schemes...</div>
+            <div class="toolbar-actions">
+              <button class="btn btn-warning hidden" id="btn-clean-duplicates">Clean Duplicates</button>
+              <button class="btn btn-secondary" id="btn-restore-ultimate">Restore Ultimate Performance</button>
+            </div>
+          </div>
+          <div class="item-list" id="installed-list"></div>
+        </section>
+
+        <!-- Custom Import View -->
+        <section class="view" id="view-custom">
+          <div class="panel">
+            <h2>Import a Custom .pow File</h2>
+            <p class="muted">
+              Select any <code>.pow</code> file on disk to import it into Windows using <code>powercfg -import</code>.
+            </p>
+            <div class="form-group">
+              <label for="custom-target">Path to .pow File</label>
+              <div class="input-row">
+                <input
+                  type="text"
+                  id="custom-target"
+                  class="input"
+                  placeholder="C:\Users\user\Desktop\Projects\Powerplan-Importer\Power Plans\Gio Intel.pow"
+                />
+                <button class="btn btn-secondary" id="btn-pick-pow">Browse .pow</button>
+              </div>
+            </div>
+
+            <div class="checkbox-group">
+              <label class="checkbox-label">
+                <input type="checkbox" id="opt-activate-after" checked />
+                <span>Activate immediately after importing (<code>powercfg -setactive</code>)</span>
+              </label>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn btn-primary" id="btn-custom-install">Import Power Plan</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>Library Folder Location</h2>
+            <p class="muted">
+              Choose which folder is scanned for <code>.pow</code> files in the <strong>.pow Library</strong> tab.
+            </p>
+            <div class="form-group">
+              <label for="library-dir-input">Current Library Folder</label>
+              <div class="input-row">
+                <input type="text" id="library-dir-input" class="input" readonly />
+                <button class="btn btn-secondary" id="btn-pick-folder">Change Folder</button>
+                <button class="btn btn-secondary" id="btn-reset-folder">Reset Default</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- System & Presets View -->
+        <section class="view" id="view-system">
+          <div class="panel">
+            <h2>Detected System Profile</h2>
+            <p class="muted">
+              Hardware and OS details used to highlight compatible and recommended power plans.
+            </p>
+            <div class="info-grid" id="system-info-grid"></div>
+          </div>
+
+          <div class="panel">
+            <h2>Built-in Windows Quick Actions</h2>
+            <p class="muted">
+              Switch directly to built-in Windows schemes or restore the hidden Ultimate Performance scheme.
+            </p>
+            <div class="quick-actions-row">
+              <button class="btn btn-secondary" id="btn-quick-balanced">Activate Balanced</button>
+              <button class="btn btn-primary" id="btn-quick-ultimate">Restore &amp; Activate Ultimate Performance</button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Collapsible Activity Log -->
+      <div class="log-drawer" id="log-drawer">
+        <div class="log-header" id="log-toggle">
+          <span>Activity Log</span>
+          <div class="log-header-right">
+            <span class="muted" id="log-latest">Ready</span>
+            <button class="btn btn-ghost btn-sm" id="btn-clear-log">Clear</button>
+            <span class="chevron" id="log-chevron">&#9650;</span>
+          </div>
+        </div>
+        <div class="log-body" id="log-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plan Inspector Modal -->
+  <div class="modal-backdrop hidden" id="inspect-modal">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3 id="inspect-modal-title">Power Plan Settings</h3>
+        <button class="clear-btn" id="btn-close-inspect">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="inspect-toolbar">
+          <input
+            type="text"
+            id="inspect-filter"
+            class="input"
+            placeholder="Filter settings (e.g. boost, processor, idle, pci)..."
+          />
+        </div>
+        <div id="inspect-entries" class="inspect-entries"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  <script src="app.js"></script>
+</body>
+</html>
